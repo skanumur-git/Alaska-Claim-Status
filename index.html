@@ -1,0 +1,314 @@
+<title>Alaska Claim Status</title>
+<header>
+    <h1>Alaska Claim Status</h1>
+    <p>Mining Claim Monitoring</p>
+</header>
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Alaska Claims Status</title>
+
+    <!-- Load the ArcGIS Maps SDK for JavaScript from CDN -->
+    <script type="module" src="https://js.arcgis.com/5.1/"></script>
+
+    <style>
+        *{ 
+            box-sizing:border-box;
+        }
+        html
+        body{
+            margin:0;
+            font-family:Arial,Helvetica, sans-serif;
+            color: #2f2f2f;
+            background-color: #ffffff;
+
+        }
+        header {
+            padding: 24px 32px 22px;
+            background-color: #f7f4ed;
+            border-bottom: 4px solid #b8860b;
+        
+        }
+
+        header h1{
+            margin: 0 0 12px;
+            color:#30240f;
+            font-size:2.25rem;
+            line-height:1.15;
+        }
+        header p {
+            max-width:1100px;
+            margin: 0;
+            font-size: 1rem;
+            line-height:1.6;
+
+        }
+        header a {
+            color: #805b00;
+            font-weight:600;
+        }
+
+        arcgis-map {
+            height: 75vh;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Alaska State Mining Claims</h1>
+        <p>
+            <strong>About this map:</strong>
+            This map displays the mining claims in the State of Alaska.
+            This data is sourced from AK DNR live ArcGIS feature service: 
+            <a
+            href="https://arcgis.dnr.alaska.gov/arcgis/rest/services/OpenData/NaturalResource_StateMiningClaim/FeatureServer/0"
+            target="_blank">
+            Alaska Department of Natural Resources.
+
+        </a>
+            Users can click any polygon to reveal the claim name, case ID, LAS File number,
+            and the Meridian, Township, Range, Section reference. Users can now also use the MTRS search to 
+            easily navigate to specific parcels, this allows for easier navigation related to land use and 
+            title chaining matters. 
+            In the upper left a user can click the home icon
+            to bring view to state-wide view.
+            I customized the original FeatureLayer sample by altering the map extent,
+            basemap, symbology, popup fields, and titles.
+        </p>
+    </header>
+    <section id="mtrs-search">
+        <h2>Search Mining Claims by MTRS</h2>
+        <p>
+        Enter a Meridian, Township, Range, and Section to locate Alaska state mining claims
+        </p>
+        <label for="mtrs-input"> MTRS Reference:</label>
+        <input
+        type="text"
+        id="mtrs-input"
+        placeholder="Enter MTRS"
+        >
+        <button id="mtrs-search-button" type="button">
+            Search Claims
+        </button>
+    
+        <p id="mtrs-results"></p>
+    </section>
+    <arcgis-map basemap="topo-vector" center="-152,64" zoom="4">
+        <arcgis-zoom slot="top-left"></arcgis-zoom>
+        <arcgis-home slot="top-left"></arcgis-home>
+        <arcgis-search slot="top-right"></arcgis-search>
+        <arcgis-layer-list slot="top-right"></arcgis-layer-list>
+        <arcgis-legend slot="bottom-left"></arcgis-legend>
+    </arcgis-map>
+
+    <footer> 
+        <p> 
+            <strong>Data Source:</strong>
+            <a href="https://arcgis.dnr.alaska.gov/arcgis/rest/services/OpenData/NaturalResource_StateMiningClaim/FeatureServer"
+            target="_blank" rel="noopener noreferrer"></a>
+            Alaska Department of Natural Resources
+        </a>
+        </p>
+        <p>
+            <strong> Research Disclaimer: </strong>
+            Claim status and mapped boundaries should be consulted with caution and used as a preliminary research tool only.
+            The data refresh date does not equate to when DNR last updated the ownership data. 
+            MTRS may be faulty in search. 
+        </p>
+    </footer>
+
+    <script type="module">
+        const FeatureLayer = await $arcgis.import("@arcgis/core/layers/FeatureLayer.js");
+
+        const viewElement = document.querySelector("arcgis-map");
+        await viewElement.viewOnReady(); // Wait for the properties to be ready.
+        const renderer = {
+            type: "simple",
+            symbol: {
+                type: "simple-fill",
+                color: [34, 139, 34, 0.45],
+                outline: {
+                    color: [0, 100, 0, 1],
+                    width: 1,
+
+
+                },
+            },
+        };
+        const activeLayer = new FeatureLayer({
+            // State DNR Sources Land Status Records for Mineral Claims
+            url: "https://arcgis.dnr.alaska.gov/arcgis/rest/services/OpenData/NaturalResource_StateMiningClaim/FeatureServer/0",
+           
+            title: "Active Mining Claims",
+           
+            popupTemplate: {
+                title: "{CLAIM_NAME}",
+                content: [
+                    {
+                        type: "fields",
+                        fieldInfos: [
+                            {
+                                fieldName: "CASE_ID",
+                                label: "Case Identifier"
+                            },
+                            {
+                                fieldName: "CSTMRNM",
+                                label: "DNR-Reported Claimant"
+                        
+                            },
+
+                            {fieldName: "RFRSHDT",
+                                label: "DNR Data Refresh Date",
+                                format: {
+                                    dateFormat: "short-date"
+                                }
+                            },
+
+                            {
+                                fieldName: "RFRNCMTRSC",
+                                label: "Meridian, Township, Range, and Section"
+                            },
+                            {
+                                fieldName: "TOT_ACRES",
+                                label: "Total Acres"
+                            },
+                            {
+                                fieldName: "FILENUMBER",
+                                label: "LAS File Number"
+                            },
+                        ],
+                    },
+                ],
+            },
+
+
+            renderer: renderer,
+        });
+        viewElement.map.add(activeLayer); // Use the map property to add the layer.
+        await viewElement.whenLayerView(activeLayer); // Wait for the layer to be usable.
+
+        // Zoom to the layer's full extent and customize the animation.
+        //await viewElement.goTo(featureLayer.fullExtent, { animate: true, duration: 2500 });
+
+        // Constrain navigation to the layer's full extent.
+        //viewElement.constraints = { geometry: featureLayer.fullExtent, minScale: 10000 };
+
+        const pendingLayer = new FeatureLayer({
+            url: "https://arcgis.dnr.alaska.gov/arcgis/rest/services/OpenData/NaturalResource_StateMiningClaim/FeatureServer/1",
+
+            title: "Pending Mining Claims",
+
+            visible: true, 
+
+            popupTemplate: activeLayer.popupTemplate.clone(),
+
+
+            renderer: { 
+                type: "simple",
+                symbol: {
+                    type: "simple-fill",
+                    color: [255, 165, 0, 0.4],
+                    outline:{
+                        color: [180, 100, 0, 1],
+                        width:1
+                    }
+                }
+            }
+            
+        });
+        viewElement.map.add(pendingLayer);
+        await viewElement.whenLayerView(pendingLayer);
+
+        const closedLayer = new FeatureLayer({
+            url:"https://arcgis.dnr.alaska.gov/arcgis/rest/services/OpenData/NaturalResource_StateMiningClaim/FeatureServer/2",
+
+            title: "Closed Mining Claims",
+
+            visible: false,
+            popupTemplate: activeLayer.popupTemplate.clone(),
+
+            renderer:{
+                type: "simple",
+                symbol: {
+                type: "simple-fill",
+                color: [220,53,69,0.35],
+                outline: {
+                    color: [160, 20, 30, 1],
+                    width: 1
+                }
+            }
+        
+        }
+    });
+
+    viewElement.map.add(closedLayer);
+    await viewElement.whenLayerView(closedLayer);
+
+    const mtrsInput = document.getElementById("mtrs-input");
+    const searchButton = document.getElementById("mtrs-search-button");
+    const results = document.getElementById("mtrs-results");
+
+    searchButton.addEventListener("click", async function() {
+        const mtrs = mtrsInput.value.trim().toUpperCase();
+
+        if (!/^[A-Z]\d{3}[NS]\d{3}[EW]\d{2}$/.test(mtrs)) {
+            results.textContent = 
+            "Enter an MTRS such as F027N023W05.";
+            return;
+        }
+
+        results.textContent = "Searching DNR Mining Claims";
+
+        try{
+            const layers = [activeLayer, pendingLayer, closedLayer];
+            const matches = [];
+            
+            for (const layer of layers) {
+                const query = layer.createQuery();
+
+                query.where = `RFRNCMTRSC = '${mtrs}'`;
+                query.outFields = ["*"];
+                query.returnGeometry = true;
+
+                const response = await layer.queryFeatures(query);
+
+                for (const feature of response.features) {
+                    matches.push({
+                        feature: feature,
+                        status: layer.title
+                
+                    });
+            }
+        }
+
+        results.textContent = 
+        `Found ${matches.length} matching mining claims.`;
+
+        if (matches.length > 0) {
+            const geometries = matches
+            .map(item => item.feature.geometry)
+            .filter(Boolean);
+
+            if (geometries.length > 0) {
+                await viewElement.goTo(geometries);
+            
+            }
+        }
+    } catch (error) {
+        console.error("MTRS search failed:", error);
+        results.textContent = 
+        "Search failed. Check the browser console.";
+    
+    }
+});
+    
+    </script>
+</body>
+
+</html>
